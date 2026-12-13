@@ -1,12 +1,12 @@
 {
-  "name": "My Dubs",
-  "version": "1.0.0",
+  "name": "مدبلج كراتين",
+  "version": "1.0.1",
   "scrapers": [
     {
       "id": "my-dubs-arabic-animation",
-      "name": "My Dubs - Arabic Animation",
-      "description": "مصادر الرسوم المتحركة المدبلجة بالعربية",
-      "version": "1.0.0",
+      "name": "مدبلج كراتين",
+      "description": "مصادر الكراتين والرسوم المتحركة المدبلجة بالعربية",
+      "version": "1.0.1",
       "author": "l76543823-bit",
       "supportedTypes": [
         "movie",
