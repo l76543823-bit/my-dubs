@@ -1,7 +1,21 @@
 // Nuvio plugin provider - My Dubs
-var PROVIDER_NAME = "My Dubs";
+var PROVIDER_NAME = "n5b00000";
 var API_BASE = "https://falling-sun-e6c0.avatarbalaj899.workers.dev";
 
+
+var TMDB_API_KEY = "e5f3b89b20d3a56b2cc1746bd1fb3b69";
+function isEligibleAnimation(id, type) {
+  var url = "https://api.themoviedb.org/3/" + type + "/" + encodeURIComponent(id) +
+    "?api_key=" + encodeURIComponent(TMDB_API_KEY);
+  return fetch(url, { headers: { Accept: "application/json" } })
+    .then(function(response) { if (!response.ok) throw new Error("TMDB HTTP " + response.status); return response.json(); })
+    .then(function(details) {
+      var date = type === "tv" ? details.first_air_date : details.release_date;
+      var year = Number(String(date || "").slice(0, 4));
+      var genres = Array.isArray(details.genres) ? details.genres : [];
+      return year >= 2001 && genres.some(function(g) { return Number(g.id) === 16; });
+    });
+}
 function getStreams(tmdbId, mediaType, season, episode) {
   return new Promise(function(resolve) {
     try {
@@ -17,7 +31,7 @@ function getStreams(tmdbId, mediaType, season, episode) {
       var type = String(mediaType || "").toLowerCase();
       if (type === "series") type = "tv";
       if (type !== "movie" && type !== "tv") return resolve([]);
-      var endpoint;
+      isEligibleAnimation(id, type).then(function(eligible) {\n      if (!eligible) return resolve([]);\n      var endpoint;
       if (type === "movie") {
         endpoint = API_BASE + "/movie/" + encodeURIComponent(id);
       } else {
@@ -53,11 +67,11 @@ function getStreams(tmdbId, mediaType, season, episode) {
           resolve(streams);
         })
         .catch(function(error) {
-          console.log("[My Dubs] " + (error && error.message ? error.message : String(error)));
+          console.log("[n5b00000] " + (error && error.message ? error.message : String(error)));
           resolve([]);
         });
     } catch (error) {
-      console.log("[My Dubs] " + String(error));
+      console.log("[n5b00000] " + String(error));
       resolve([]);
     }
   });
