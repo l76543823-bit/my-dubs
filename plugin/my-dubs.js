@@ -13,7 +13,7 @@ function getStreams(tmdbId, mediaType, season, episode) {
         episode = Number(parts[2]) || episode;
         mediaType = "tv";
       }
-      if (!/^\\d+$/.test(id)) return resolve([]);
+      if (!/^\d+$/.test(id)) return resolve([]);
       var type = String(mediaType || "").toLowerCase();
       if (type === "series") type = "tv";
       if (type !== "movie" && type !== "tv") return resolve([]);
@@ -38,7 +38,7 @@ function getStreams(tmdbId, mediaType, season, episode) {
           items.forEach(function(item) {
             if (!item || typeof item.url !== "string") return;
             var url = item.url.trim();
-            if (!/^https?:\\/\\//i.test(url) || seen.indexOf(url) !== -1) return;
+            if (!/^https?:\/\//i.test(url) || seen.indexOf(url) !== -1) return;
             var lang = String(item.language || item.lang || "").toLowerCase();
             if (!(lang === "ar" || lang === "ara" || lang === "arabic" || lang.indexOf("ar-") === 0)) return;
             seen.push(url);
