@@ -2,7 +2,7 @@ const TMDB_API_KEY = "e5f3b89b20d3a56b2cc1746bd1fb3b69";
 const DEFAULT_API_URL =
     "https://falling-sun-e6c0.avatarbalaj899.workers.dev";
 
-const MIN_YEAR = 2000;
+const MIN_YEAR = 2001;
 const ANIMATION_GENRE_ID = 16;
 
 const detailsCache = new Map();
