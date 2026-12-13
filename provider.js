@@ -1,36 +1,47 @@
 async function getStreams(tmdbId, mediaType, season, episode) {
     const streams = [];
+    const isMovie = mediaType === "movie";
     
-    const moviePath = `movie/${tmdbId}`;
-    const tvPath = `tv/${tmdbId}/${season}/${episode}`;
-    const target = mediaType === "movie" ? moviePath : tvPath;
+    // بناء المسار الصحيح بعلامة الدولار والشرطة المائلة
+    const apiTarget = isMovie 
+        ? `movie/${tmdbId}` 
+        : `tv/${tmdbId}/${season}/${episode}`;
 
-    streams.push({
-        name: "مدبلج/عربي 1 (VidSrc)",
-        title: "كرتون حديث 2000+ | غيّر الصوت إلى Arabic من المشغل",
-        url: `https://vidsrc.cc{target}`,
-        behaviorHints: {
-            notWebReady: false
+    // 1. محاولة جلب رابط البث المباشر (HLS/MP4) عبر API
+    try {
+        const res = await fetch(`https://vercel.app{tmdbId}${isMovie ? "" : `?s=${season}&e=${episode}`}`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.sources) {
+                data.sources.forEach((src, index) => {
+                    streams.push({
+                        name: `مدبلج/عربي ${index + 1} (مباشر)`,
+                        title: `جودة ${src.quality || "HD"} - غيّر الصوت من المشغل`,
+                        url: src.url,
+                        headers: {
+                            "Referer": "https://vidsrc.cc",
+                            "User-Agent": "Mozilla/5.0"
+                        }
+                    });
+                });
+            }
         }
-    });
+    } catch (e) {}
 
-    streams.push({
-        name: "مدبلج/عربي 2 (VidLink)",
-        title: "بث مباشر سريع - يدعم الصوت المزدوج",
-        url: `https://vidlink.pro{target}`,
-        behaviorHints: {
-            notWebReady: false
+    // 2. سيرفر مباشر بديل للأنيميشن والكراتين
+    try {
+        const res2 = await fetch(`https://autoembed.cc{isMovie ? "movie" : "tv"}&id=${tmdbId}${isMovie ? "" : `&season=${season}&episode=${episode}`}`);
+        if (res2.ok) {
+            const data2 = await res2.json();
+            if (data2 && data2.url) {
+                streams.push({
+                    name: "مدبلج/عربي (سريع)",
+                    title: "بث مباشر سريع - متعدد الصوت",
+                    url: data2.url
+                });
+            }
         }
-    });
-
-    streams.push({
-        name: "مدبلج/عربي 3 (AutoEmbed)",
-        title: "سيرفر شامل 2000+ - جودة عالية",
-        url: `https://autoembed.cc{target}`,
-        behaviorHints: {
-            notWebReady: false
-        }
-    });
+    } catch (e) {}
 
     return streams;
 }
