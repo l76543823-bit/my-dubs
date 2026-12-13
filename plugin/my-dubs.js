@@ -15,9 +15,15 @@ function isEligibleAnimation(id, type) {
       var date = type === "tv" ? details.first_air_date : details.release_date;
       var year = Number(String(date || "").slice(0, 4));
       var genres = Array.isArray(details.genres) ? details.genres : [];
-      return year >= 2001 && genres.some(function(g) {
-        return Number(g.id) === 16;
-      });
+      var ids = genres.map(function(g) { return Number(g.id); });
+      var isAnimation = ids.indexOf(16) !== -1;
+      var isActionAdventure = type === "movie"
+        ? (ids.indexOf(28) !== -1 || ids.indexOf(12) !== -1)
+        : ids.indexOf(10759) !== -1;
+      var isNotComedyOrKids = ids.indexOf(35) === -1 &&
+        ids.indexOf(10762) === -1;
+      return year >= 2003 && isAnimation &&
+        isActionAdventure && isNotComedyOrKids;
     });
 }
 
