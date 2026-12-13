@@ -1,13 +1,11 @@
 {
-  "name": "مصادري المدبلجة",
-  "version": "1.0.0",
-  "scrapers": [
-    {
-      "id": "my-dub-provider",
-      "name": "سيرفر المدبلج الخاص",
-      "version": "1.0.0",
-      "filename": "provider.js",
-      "supportedTypes": ["movie", "tv"]
-    }
-  ]
+  "id": "com.balaj.mydubs",
+  "name": "My Dubs - كراتين مدبلجة",
+  "version": "1.0.3",
+  "description": "كراتين وأعمال أنيميشن مدبلجة بالعربي (إنتاج 2000 وما فوق)",
+  "types": ["movie", "series"],
+  "catalogs": [],
+  "resources": ["stream"],
+  "idPrefixes": ["tt", "tmdb"],
+  "scriptUrl": "https://raw.githubusercontent.com/l76543823-bit/my-dubs/main/provider.js"
 }
