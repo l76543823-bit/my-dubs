@@ -199,13 +199,21 @@ function normalizeSources(rawSources) {
 
 export async function getStreams(params = {}) {
     try {
-        const mediaType = String(
+        const rawMediaType = String(
             params.mediaType || params.type || ""
         ).toLowerCase();
 
-        const tmdbId = String(
+        // Nuvio manifest calls TV series "series"; TMDB calls them "tv".
+        const mediaType = rawMediaType === "series"
+            ? "tv"
+            : rawMediaType;
+
+        // Accept numeric TMDB IDs and the "tmdb:12345" form.
+        const rawId = String(
             params.tmdbId || params.id || ""
         ).trim();
+        const idMatch = rawId.match(/^(?:tmdb:)?(\d+)$/i);
+        const tmdbId = idMatch ? idMatch[1] : "";
 
         if (!["movie", "tv"].includes(mediaType)) {
             return emptyResult();
