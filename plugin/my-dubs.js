@@ -1,0 +1,66 @@
+// Nuvio plugin provider - My Dubs
+var PROVIDER_NAME = "My Dubs";
+var API_BASE = "https://falling-sun-e6c0.avatarbalaj899.workers.dev";
+
+function getStreams(tmdbId, mediaType, season, episode) {
+  return new Promise(function(resolve) {
+    try {
+      var rawId = String(tmdbId || "");
+      var parts = rawId.split(":");
+      var id = parts[0].replace(/^tmdb/i, "");
+      if (parts.length >= 3) {
+        season = Number(parts[1]) || season;
+        episode = Number(parts[2]) || episode;
+        mediaType = "tv";
+      }
+      if (!/^\\d+$/.test(id)) return resolve([]);
+      var type = String(mediaType || "").toLowerCase();
+      if (type === "series") type = "tv";
+      if (type !== "movie" && type !== "tv") return resolve([]);
+      var endpoint;
+      if (type === "movie") {
+        endpoint = API_BASE + "/movie/" + encodeURIComponent(id);
+      } else {
+        season = Number(season);
+        episode = Number(episode);
+        if (!(season >= 1 && episode >= 1)) return resolve([]);
+        endpoint = API_BASE + "/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode;
+      }
+      fetch(endpoint, { headers: { Accept: "application/json" } })
+        .then(function(response) {
+          if (!response.ok) throw new Error("Worker HTTP " + response.status);
+          return response.json();
+        })
+        .then(function(data) {
+          var items = Array.isArray(data) ? data : (Array.isArray(data.sources) ? data.sources : []);
+          var seen = [];
+          var streams = [];
+          items.forEach(function(item) {
+            if (!item || typeof item.url !== "string") return;
+            var url = item.url.trim();
+            if (!/^https?:\\/\\//i.test(url) || seen.indexOf(url) !== -1) return;
+            var lang = String(item.language || item.lang || "").toLowerCase();
+            if (!(lang === "ar" || lang === "ara" || lang === "arabic" || lang.indexOf("ar-") === 0)) return;
+            seen.push(url);
+            streams.push({
+              name: PROVIDER_NAME,
+              title: String(item.quality || "Auto") + " - Arabic Dub",
+              url: url,
+              quality: String(item.quality || "Auto"),
+              headers: item.headers && typeof item.headers === "object" ? item.headers : {}
+            });
+          });
+          resolve(streams);
+        })
+        .catch(function(error) {
+          console.log("[My Dubs] " + (error && error.message ? error.message : String(error)));
+          resolve([]);
+        });
+    } catch (error) {
+      console.log("[My Dubs] " + String(error));
+      resolve([]);
+    }
+  });
+}
+if (typeof globalThis !== "undefined") globalThis.getStreams = getStreams;
+if (typeof module !== "undefined") module.exports = { getStreams: getStreams };
