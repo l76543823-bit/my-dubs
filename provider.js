@@ -111,11 +111,15 @@ function matchesGenreAndYear(details, mediaType) {
         ? details.genres
         : [];
 
-    const hasAnimation = genres.some(
-        genre => Number(genre?.id) === ANIMATION_GENRE_ID
-    );
+    const genreIds = genres.map(genre => Number(genre?.id));
+    const hasAnimation = genreIds.includes(ANIMATION_GENRE_ID);
+    const hasActionOrAdventure = mediaType === "tv"
+        ? genreIds.includes(10759)
+        : genreIds.includes(28) || genreIds.includes(12);
+    const isNotComedyOrKids =
+        !genreIds.includes(35) && !genreIds.includes(10762);
 
-    if (!hasAnimation) {
+    if (!hasAnimation || !hasActionOrAdventure || !isNotComedyOrKids) {
         return false;
     }
 
@@ -129,7 +133,7 @@ function matchesGenreAndYear(details, mediaType) {
 
     const year = Number(date.slice(0, 4));
 
-    return Number.isInteger(year) && year >= MIN_YEAR;
+    return Number.isInteger(year) && year > 2002;
 }
 
 function extractRawSources(payload) {
