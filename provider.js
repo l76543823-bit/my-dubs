@@ -1,86 +1,309 @@
-const TMDB_API_KEY = "8d6d91941230817f7807d643736e8a49";
+const TMDB_API_KEY = "e5f3b89b20d3a56b2cc1746bd1fb3b69";
+const DEFAULT_API_URL =
+    "https://falling-sun-e6c0.avatarbalaj899.workers.dev";
 
-async function checkIsModernCartoon(tmdbId, isMovie) {
+const MIN_YEAR = 2000;
+const ANIMATION_GENRE_ID = 16;
+
+const detailsCache = new Map();
+
+function emptyResult() {
+    return { sources: [] };
+}
+
+function isValidId(id) {
+    return /^\d+$/.test(String(id || "").trim());
+}
+
+function isArabicLanguage(value) {
+    const language = String(value || "").trim().toLowerCase();
+
+    return (
+        language === "ar" ||
+        language === "ara" ||
+        language === "arabic" ||
+        language.startsWith("ar-") ||
+        language.includes("arabic")
+    );
+}
+
+function isValidStreamUrl(value) {
     try {
-        const type = isMovie ? "movie" : "tv";
-        const res = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB_API_KEY}`);
-        if (!res.ok) return { allowed: true, year: "" };
+        const url = new URL(value);
 
-        const data = await res.json();
-        const dateStr = isMovie ? data.release_date : data.first_air_date;
-        const year = dateStr ? parseInt(dateStr.split("-")[0], 10) : 0;
-
-        // التحقق إن السنة 2000 أو فوق
-        if (year && year < 2000) {
-            return { allowed: false, year };
-        }
-
-        // التحقق إن التصنيف كرتون / أنيميشن (ID 16 في TMDB)
-        const genres = Array.isArray(data.genres) ? data.genres.map(g => g.id) : [];
-        if (genres.length > 0 && !genres.includes(16)) {
-            return { allowed: false, year };
-        }
-
-        return { allowed: true, year, title: data.name || data.title || "" };
-    } catch (e) {
-        return { allowed: true, year: "" };
+        return (
+            (url.protocol === "https:" || url.protocol === "http:") &&
+            Boolean(url.hostname)
+        );
+    } catch {
+        return false;
     }
 }
 
-async function getStreams(tmdbId, mediaType, season, episode) {
-    const streams = [];
-    const isMovie = mediaType === "movie";
+function buildApiRequestUrl(
+    baseUrl,
+    mediaType,
+    tmdbId,
+    season,
+    episode
+) {
+    const cleanBase = String(baseUrl || DEFAULT_API_URL)
+        .trim()
+        .replace(/\/+$/, "");
 
-    // 1. فحص: هل هو كرتون ومن إنتاج 2000 فما فوق؟
-    const check = await checkIsModernCartoon(tmdbId, isMovie);
-    if (!check.allowed) {
-        return streams;
+    if (!cleanBase.startsWith("https://")) {
+        throw new Error("Invalid API URL");
     }
 
-    const yearTag = check.year ? `(${check.year}) ` : "";
-    const endpoint = isMovie
-        ? `movie/${tmdbId}`
-        : `tv/${tmdbId}/${season}/${episode}`;
+    if (mediaType === "movie") {
+        return `${cleanBase}/movie/${encodeURIComponent(tmdbId)}`;
+    }
 
-    // 2. محاولة جلب روابط بث مباشر تدعم تعدد اللغات / الدبلجة
-    const sources = [
-        {
-            name: "سيرفر الكراتين 1 (مباشر)",
-            api: `https://vidsrc-api.vercel.app/api/source/${endpoint}`,
-            referer: "https://vidsrc.cc/"
-        },
-        {
-            name: "سيرفر الكراتين 2 (بديل)",
-            api: `https://autoembed-api.vercel.app/api/${endpoint}`,
-            referer: "https://autoembed.cc/"
+    if (
+        mediaType === "tv" &&
+        Number.isInteger(season) &&
+        Number.isInteger(episode) &&
+        season >= 1 &&
+        episode >= 1
+    ) {
+        return (
+            `${cleanBase}/tv/${encodeURIComponent(tmdbId)}` +
+            `/${season}/${episode}`
+        );
+    }
+
+    throw new Error("Invalid TV episode information");
+}
+
+async function fetchTmdbDetails(mediaType, tmdbId, apiKey) {
+    const cacheKey = `${mediaType}:${tmdbId}`;
+
+    if (detailsCache.has(cacheKey)) {
+        return detailsCache.get(cacheKey);
+    }
+
+    const url = new URL(
+        `https://api.themoviedb.org/3/${mediaType}/${encodeURIComponent(tmdbId)}`
+    );
+
+    url.searchParams.set("api_key", apiKey);
+    url.searchParams.set("language", "ar");
+
+    const response = await fetch(url.toString());
+
+    if (!response.ok) {
+        throw new Error(`TMDB HTTP ${response.status}`);
+    }
+
+    const details = await response.json();
+
+    detailsCache.set(cacheKey, details);
+
+    return details;
+}
+
+function matchesGenreAndYear(details, mediaType) {
+    if (!details || typeof details !== "object") {
+        return false;
+    }
+
+    const genres = Array.isArray(details.genres)
+        ? details.genres
+        : [];
+
+    const hasAnimation = genres.some(
+        genre => Number(genre?.id) === ANIMATION_GENRE_ID
+    );
+
+    if (!hasAnimation) {
+        return false;
+    }
+
+    const date = mediaType === "tv"
+        ? details.first_air_date
+        : details.release_date;
+
+    if (!date || typeof date !== "string") {
+        return false;
+    }
+
+    const year = Number(date.slice(0, 4));
+
+    return Number.isInteger(year) && year >= MIN_YEAR;
+}
+
+function extractRawSources(payload) {
+    if (Array.isArray(payload)) {
+        return payload;
+    }
+
+    if (Array.isArray(payload?.sources)) {
+        return payload.sources;
+    }
+
+    if (Array.isArray(payload?.streams)) {
+        return payload.streams;
+    }
+
+    return [];
+}
+
+function normalizeSources(rawSources) {
+    const result = [];
+    const seenUrls = new Set();
+
+    for (const item of rawSources) {
+        if (!item || typeof item.url !== "string") {
+            continue;
         }
-    ];
 
-    for (const src of sources) {
-        try {
-            const res = await fetch(src.api);
-            if (!res.ok) continue;
+        const url = item.url.trim();
 
-            const data = await res.json();
-            const list = data?.sources || (data?.url ? [{ url: data.url, quality: "HD" }] : []);
+        if (!isValidStreamUrl(url)) {
+            continue;
+        }
 
-            for (const item of list) {
-                if (item?.url && (item.url.includes(".m3u8") || item.url.includes(".mp4") || item.url.startsWith("http"))) {
-                    streams.push({
-                        name: src.name,
-                        title: `${yearTag}${item.quality || "HD"} - اختر الصوت العربي من إعدادات المشغل`,
-                        url: item.url,
-                        headers: {
-                            "Referer": src.referer,
-                            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                        }
-                    });
-                }
+        const language = item.language || item.lang;
+
+        if (!isArabicLanguage(language)) {
+            continue;
+        }
+
+        if (seenUrls.has(url)) {
+            continue;
+        }
+
+        seenUrls.add(url);
+
+        const headers =
+            item.headers &&
+            typeof item.headers === "object" &&
+            !Array.isArray(item.headers)
+                ? item.headers
+                : {};
+
+        const quality = String(item.quality || "Auto");
+
+        result.push({
+            name: "Arabic Animation",
+            title: `${quality} - Arabic Audio`,
+            url,
+            quality,
+            language: "ar",
+            headers
+        });
+    }
+
+    return result;
+}
+
+export async function getStreams(params = {}) {
+    try {
+        const mediaType = String(
+            params.mediaType || params.type || ""
+        ).toLowerCase();
+
+        const tmdbId = String(
+            params.tmdbId || params.id || ""
+        ).trim();
+
+        if (!["movie", "tv"].includes(mediaType)) {
+            return emptyResult();
+        }
+
+        if (!isValidId(tmdbId)) {
+            return emptyResult();
+        }
+
+        const tmdbKey =
+            params.tmdbApiKey || TMDB_API_KEY;
+
+        if (
+            !tmdbKey ||
+            tmdbKey === "PUT_YOUR_NEW_TMDB_KEY_HERE"
+        ) {
+            console.log("[ArabicAnimation] TMDB key missing");
+            return emptyResult();
+        }
+
+        let season;
+        let episode;
+
+        if (mediaType === "tv") {
+            season = Number(params.season);
+            episode = Number(params.episode);
+
+            if (
+                !Number.isInteger(season) ||
+                !Number.isInteger(episode) ||
+                season < 1 ||
+                episode < 1
+            ) {
+                return emptyResult();
             }
-        } catch (e) {}
-    }
+        }
 
-    return streams;
+        const details = await fetchTmdbDetails(
+            mediaType,
+            tmdbId,
+            tmdbKey
+        );
+
+        if (!matchesGenreAndYear(details, mediaType)) {
+            return emptyResult();
+        }
+
+        const apiUrl =
+            params.apiUrl ||
+            params.baseUrl ||
+            DEFAULT_API_URL;
+
+        const targetUrl = buildApiRequestUrl(
+            apiUrl,
+            mediaType,
+            tmdbId,
+            season,
+            episode
+        );
+
+        const response = await fetch(targetUrl, {
+            method: "GET",
+            headers: {
+                Accept: "application/json"
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Worker HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data?.status && data.status !== "ok") {
+            throw new Error(
+                data.message || "Worker returned an error"
+            );
+        }
+
+        const rawSources = extractRawSources(data);
+        const sources = normalizeSources(rawSources);
+
+        console.log(
+            `[ArabicAnimation] Found ${sources.length} Arabic sources`
+        );
+
+        return { sources };
+
+    } catch (error) {
+        console.log(
+            "[ArabicAnimation] Error:",
+            error?.message || String(error)
+        );
+
+        return emptyResult();
+    }
 }
 
-module.exports = { getStreams };
+export default {
+    getStreams
+};
