@@ -1,0 +1,29 @@
+{
+  "name": "My Dubs",
+  "version": "1.0.0",
+  "scrapers": [
+    {
+      "id": "my-dubs-arabic-animation",
+      "name": "My Dubs - Arabic Animation",
+      "description": "مصادر الرسوم المتحركة المدبلجة بالعربية",
+      "version": "1.0.0",
+      "author": "l76543823-bit",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "my-dubs.js",
+      "enabled": true,
+      "formats": [
+        "mp4",
+        "hls",
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "ar"
+      ],
+      "limited": false,
+      "disabledPlatforms": []
+    }
+  ]
+}
