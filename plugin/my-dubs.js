@@ -1,21 +1,26 @@
-// Nuvio plugin provider - My Dubs
+// Nuvio plugin provider - n5b00000
 var PROVIDER_NAME = "n5b00000";
 var API_BASE = "https://falling-sun-e6c0.avatarbalaj899.workers.dev";
-
-
 var TMDB_API_KEY = "e5f3b89b20d3a56b2cc1746bd1fb3b69";
+
 function isEligibleAnimation(id, type) {
-  var url = "https://api.themoviedb.org/3/" + type + "/" + encodeURIComponent(id) +
-    "?api_key=" + encodeURIComponent(TMDB_API_KEY);
+  var url = "https://api.themoviedb.org/3/" + type + "/" +
+    encodeURIComponent(id) + "?api_key=" + encodeURIComponent(TMDB_API_KEY);
   return fetch(url, { headers: { Accept: "application/json" } })
-    .then(function(response) { if (!response.ok) throw new Error("TMDB HTTP " + response.status); return response.json(); })
+    .then(function(response) {
+      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
+      return response.json();
+    })
     .then(function(details) {
       var date = type === "tv" ? details.first_air_date : details.release_date;
       var year = Number(String(date || "").slice(0, 4));
       var genres = Array.isArray(details.genres) ? details.genres : [];
-      return year >= 2001 && genres.some(function(g) { return Number(g.id) === 16; });
+      return year >= 2001 && genres.some(function(g) {
+        return Number(g.id) === 16;
+      });
     });
 }
+
 function getStreams(tmdbId, mediaType, season, episode) {
   return new Promise(function(resolve) {
     try {
@@ -31,50 +36,65 @@ function getStreams(tmdbId, mediaType, season, episode) {
       var type = String(mediaType || "").toLowerCase();
       if (type === "series") type = "tv";
       if (type !== "movie" && type !== "tv") return resolve([]);
-      isEligibleAnimation(id, type).then(function(eligible) {\n      if (!eligible) return resolve([]);\n      var endpoint;
-      if (type === "movie") {
-        endpoint = API_BASE + "/movie/" + encodeURIComponent(id);
-      } else {
-        season = Number(season);
-        episode = Number(episode);
-        if (!(season >= 1 && episode >= 1)) return resolve([]);
-        endpoint = API_BASE + "/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode;
-      }
-      fetch(endpoint, { headers: { Accept: "application/json" } })
-        .then(function(response) {
-          if (!response.ok) throw new Error("Worker HTTP " + response.status);
-          return response.json();
-        })
-        .then(function(data) {
-          var items = Array.isArray(data) ? data : (Array.isArray(data.sources) ? data.sources : []);
-          var seen = [];
-          var streams = [];
-          items.forEach(function(item) {
-            if (!item || typeof item.url !== "string") return;
-            var url = item.url.trim();
-            if (!/^https?:\/\//i.test(url) || seen.indexOf(url) !== -1) return;
-            var lang = String(item.language || item.lang || "").toLowerCase();
-            if (!(lang === "ar" || lang === "ara" || lang === "arabic" || lang.indexOf("ar-") === 0)) return;
-            seen.push(url);
-            streams.push({
-              name: PROVIDER_NAME,
-              title: String(item.quality || "Auto") + " - Arabic Dub",
-              url: url,
-              quality: String(item.quality || "Auto"),
-              headers: item.headers && typeof item.headers === "object" ? item.headers : {}
+
+      isEligibleAnimation(id, type).then(function(eligible) {
+        if (!eligible) return resolve([]);
+        var endpoint;
+        if (type === "movie") {
+          endpoint = API_BASE + "/movie/" + encodeURIComponent(id);
+        } else {
+          season = Number(season);
+          episode = Number(episode);
+          if (!(season >= 1 && episode >= 1)) return resolve([]);
+          endpoint = API_BASE + "/tv/" + encodeURIComponent(id) + "/" +
+            season + "/" + episode;
+        }
+
+        fetch(endpoint, { headers: { Accept: "application/json" } })
+          .then(function(response) {
+            if (!response.ok) throw new Error("Worker HTTP " + response.status);
+            return response.json();
+          })
+          .then(function(data) {
+            var items = Array.isArray(data) ? data :
+              (Array.isArray(data.sources) ? data.sources : []);
+            var seen = [];
+            var streams = [];
+            items.forEach(function(item) {
+              if (!item || typeof item.url !== "string") return;
+              var url = item.url.trim();
+              if (!/^https?:\/\//i.test(url) || seen.indexOf(url) !== -1) return;
+              var lang = String(item.language || item.lang || "").toLowerCase();
+              if (!(lang === "ar" || lang === "ara" || lang === "arabic" ||
+                    lang.indexOf("ar-") === 0)) return;
+              seen.push(url);
+              streams.push({
+                name: PROVIDER_NAME,
+                title: String(item.quality || "Auto") + " - Arabic Dub",
+                url: url,
+                quality: String(item.quality || "Auto"),
+                headers: item.headers && typeof item.headers === "object" ?
+                  item.headers : {}
+              });
             });
+            resolve(streams);
+          })
+          .catch(function(error) {
+            console.log("[n5b00000] " + (error && error.message ?
+              error.message : String(error)));
+            resolve([]);
           });
-          resolve(streams);
-        })
-        .catch(function(error) {
-          console.log("[n5b00000] " + (error && error.message ? error.message : String(error)));
-          resolve([]);
-        });
+      }).catch(function(error) {
+        console.log("[n5b00000] " + (error && error.message ?
+          error.message : String(error)));
+        resolve([]);
+      });
     } catch (error) {
       console.log("[n5b00000] " + String(error));
       resolve([]);
     }
   });
 }
+
 if (typeof globalThis !== "undefined") globalThis.getStreams = getStreams;
 if (typeof module !== "undefined") module.exports = { getStreams: getStreams };
