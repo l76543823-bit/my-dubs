@@ -209,7 +209,7 @@ export default {
 
       if (parts[0] === "catalog" && parts.length >= 3) {
         const type = parts[1];
-        const catalogId = parts[2];
+        const catalogId = parts[2].replace(/\.json$/i, "");
         const extra = parts.slice(3).join("/").replace(/\.json$/i, "");
         if (type !== "series") return json({ metas: [] });
         if (catalogId === "arabic-dubs") {
