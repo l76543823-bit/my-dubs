@@ -286,6 +286,34 @@ function getSearchValue(extra) {
   return (params.get("search") || "").trim();
 }
 
+async function getAllCartoons(skip, env) {
+  const page = Math.floor(Math.max(0, Number(skip) || 0) / 20) + 1;
+  const found = await tmdb("/discover/tv", env, {
+    with_genres: 16,
+    "first_air_date.gte": "2001-01-01",
+    "first_air_date.lte": "2026-12-14",
+    sort_by: "popularity.desc",
+    include_adult: false,
+    page
+  });
+  const metas = (found.results || []).filter(item =>
+    item.first_air_date &&
+    Number(item.first_air_date.slice(0, 4)) >= 2001 &&
+    item.original_language !== "ja" &&
+    !(Array.isArray(item.origin_country) && item.origin_country.includes("JP"))
+  ).map(item => ({
+    id: "tmdb:" + item.id,
+    type: "series",
+    name: item.name || item.original_name || "Untitled",
+    poster: item.poster_path ? "https://image.tmdb.org/t/p/w500" + item.poster_path : undefined,
+    background: item.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path : undefined,
+    description: item.overview || "",
+    releaseInfo: item.first_air_date.slice(0, 4),
+    genres: ["Animation"]
+  }));
+  return { metas };
+}
+
 async function searchCatalog(type, query, skip, env) {
   if (!query) return { metas: [] };
   const endpoint = type === "series" ? "/search/tv" : "/search/movie";
@@ -440,6 +468,7 @@ const MANIFEST = {
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
     { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 1000, showInHome: true },
     { type: "series", id: "archive-open-cartoons", name: "Archive.org - كرتون بترخيص مفتوح", extra: [{ name: "skip" }], pageSize: 50, showInHome: true },
+    { type: "series", id: "all-cartoons", name: "كل الكراتين من 2001 فما فوق", extra: [{ name: "skip" }], pageSize: 20, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
@@ -462,6 +491,7 @@ export default {
         if (type !== "series") return json({ metas: [] });
         if (catalogId === "egydead-cartoons") return json(await getEgydeadCatalog());
         if (catalogId === "archive-open-cartoons") return json(await getArchiveCatalog(Number(new URLSearchParams(extra).get("skip") || 0)));
+        if (catalogId === "all-cartoons") return json(await getAllCartoons(Number(new URLSearchParams(extra).get("skip") || 0), env));
         if (catalogId === "arabic-dubs") {
           const query = getSearchValue(extra).toLowerCase();
           const metas = FEATURED_VIDEOS
