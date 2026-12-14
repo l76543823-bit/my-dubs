@@ -286,6 +286,34 @@ function getSearchValue(extra) {
   return (params.get("search") || "").trim();
 }
 
+const CURATED_CARTOON_IDS = [
+  4686, 37606, 15260, 31132, 604, 246, 3234, 902, 4507, 2660,
+  1252, 537, 2287, 9282, 1715, 1198, 10512, 33468, 31109, 32618,
+  33454, 32692, 33450, 32718, 31140, 31917, 4629, 4628, 31228, 61602
+];
+
+async function getCuratedCartoons(env) {
+  const results = await Promise.all(CURATED_CARTOON_IDS.map(async id => {
+    try {
+      const item = await tmdb("/tv/" + id, env);
+      if (!isWesternAnimation(item)) return null;
+      const year = Number((item.first_air_date || "").slice(0, 4));
+      if (!year || year < 2001) return null;
+      return {
+        id: "tmdb:" + item.id,
+        type: "series",
+        name: item.name || item.original_name || "كرتون",
+        poster: item.poster_path ? "https://image.tmdb.org/t/p/w500" + item.poster_path : undefined,
+        background: item.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path : undefined,
+        description: item.overview || "",
+        releaseInfo: String(year),
+        genres: (item.genres || []).map(g => g.name)
+      };
+    } catch (_) { return null; }
+  }));
+  return { metas: results.filter(Boolean) };
+}
+
 async function getAllCartoons(skip, env) {
   const page = Math.floor(Math.max(0, Number(skip) || 0) / 20) + 1;
   const found = await tmdb("/discover/tv", env, {
@@ -469,6 +497,7 @@ const MANIFEST = {
     { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 1000, showInHome: true },
     { type: "series", id: "archive-open-cartoons", name: "Archive.org - كرتون بترخيص مفتوح", extra: [{ name: "skip" }], pageSize: 50, showInHome: true },
     { type: "series", id: "all-cartoons", name: "كل الكراتين من 2001 فما فوق", extra: [{ name: "skip" }], pageSize: 20, showInHome: true },
+    { type: "series", id: "cartoon-classics", name: "كراتين مشهورة وحلقاتها", extra: [], pageSize: 50, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
@@ -492,6 +521,7 @@ export default {
         if (catalogId === "egydead-cartoons") return json(await getEgydeadCatalog());
         if (catalogId === "archive-open-cartoons") return json(await getArchiveCatalog(Number(new URLSearchParams(extra).get("skip") || 0)));
         if (catalogId === "all-cartoons") return json(await getAllCartoons(Number(new URLSearchParams(extra).get("skip") || 0), env));
+        if (catalogId === "cartoon-classics") return json(await getCuratedCartoons(env));
         if (catalogId === "arabic-dubs") {
           const query = getSearchValue(extra).toLowerCase();
           const metas = FEATURED_VIDEOS
