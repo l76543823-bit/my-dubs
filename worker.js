@@ -431,7 +431,7 @@ async function getStreams(rawId, type) {
 const MANIFEST = {
   id: "com.balaj.mydubs.search",
   name: "n5b00000",
-  version: "1.2.0",
+  version: "1.3.0",
   description: "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
   types: ["series"],
   idPrefixes: ["tmdb:", "youtube:", "egydead:", "archive:"],
