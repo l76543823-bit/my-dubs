@@ -10,9 +10,6 @@
   "resources": [
     "stream"
   ],
-  "idPrefixes": [
-    "tmdb",
-    "youtube"
-  ],
+  "idPrefixes": [ "tmdb", "youtube", "egydead" ],
   "scriptUrl": "https://raw.githubusercontent.com/l76543823-bit/my-dubs/main/provider.js"
 }
