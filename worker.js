@@ -226,7 +226,23 @@ async function getArchiveStreams(rawId) {
   { id: "youtube:spacetoon-bubu-s2", name: "بوبو والبومات الصغار - الموسم 2", description: "الحلقة الأولى منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "71Zk8iuGZi8", channel: "Spacetoon Official" },
   { id: "youtube:spacetoon-katuri", name: "كاتوري - مجموعة الحلقات الأولى", description: "مجموعة حلقات منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "hIt-SOc1GMQ", channel: "Spacetoon Official" },
   { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
-  { id: "youtube:NXnL8BNeO1o", name: "بن 10", description: "10 حلقات كاملة مدبلجة بالعربية من قناة كرتون نتورك العربية.", youtubeId: "NXnL8BNeO1o", channel: "Cartoon Network MENA" },
+  {
+    id: "youtube:ben10-arabic-collection",
+    name: "بن 10 - حلقات منفصلة من الفيديو الرسمي",
+    description: "فيديو رسمي من كرتون نتورك MENA يحتوي فصول حلقات منفصلة. أوقات البداية مأخوذة من فهرس الفيديو؛ ليس كل المسلسل.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "NXnL8BNeO1o", title: "بن اللطيف", season: 0, episode: 1, startSeconds: 19 },
+      { youtubeId: "NXnL8BNeO1o", title: "بيت المرح", season: 0, episode: 2, startSeconds: 632 },
+      { youtubeId: "NXnL8BNeO1o", title: "كسارة الأشجار", season: 0, episode: 3, startSeconds: 1245 },
+      { youtubeId: "NXnL8BNeO1o", title: "طوق الحيوانات", season: 0, episode: 4, startSeconds: 1861 },
+      { youtubeId: "NXnL8BNeO1o", title: "مرح طوكيو - الجزء الأول: الحشرة العملاقة", season: 0, episode: 5, startSeconds: 2475 },
+      { youtubeId: "NXnL8BNeO1o", title: "مرح طوكيو - الجزء الثاني: فلنلعب سلامر", season: 0, episode: 6, startSeconds: 3091 },
+      { youtubeId: "NXnL8BNeO1o", title: "ملكة النحل", season: 0, episode: 7, startSeconds: 3706 },
+      { youtubeId: "NXnL8BNeO1o", title: "البحيرة العظيمة", season: 0, episode: 8, startSeconds: 4935 },
+      { youtubeId: "NXnL8BNeO1o", title: "سباق الطين", season: 0, episode: 9, startSeconds: 5550 }
+    ]
+  },
   { id: "youtube:bqAKAMHfXDQ", name: "عالم غامبول المدهش", description: "حلقة عربية من قناة كرتون نتورك العربية.", youtubeId: "bqAKAMHfXDQ", channel: "Cartoon Network MENA" },
   { id: "youtube:npTzb_0Jf6E", name: "العرض العادي", description: "مختارات من الموسم الخامس بالعربية من قناة كرتون نتورك العربية.", youtubeId: "npTzb_0Jf6E", channel: "Cartoon Network MENA" },
   { id: "youtube:zCN60Njk9HU", name: "سبونج بوب", description: "ساعة من حلقات سبونج بوب من قناة نيكلوديون العربية.", youtubeId: "zCN60Njk9HU", channel: "Nickelodeon Arabia" },
@@ -322,6 +338,16 @@ async function getArchiveStreams(rawId) {
     channel: "Cartoon Network MENA",
     episodes: [
       { youtubeId: "4DElVVp1nsI", title: "الشوي", season: 0, episode: 1 }
+    ]
+  }
+  ,
+  {
+    id: "youtube:ttg-batman-birthday-ar",
+    name: "أبطال التايتنز، انطلقوا!",
+    description: "حلقة كاملة مدبلجة بالعربية من قناة كرتون نتورك MENA الرسمية؛ رقم الموسم والحلقة غير محدد.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "5EUnMVO1rFA", title: "عيد ميلاد باتمان", season: 0, episode: 1 }
     ]
   }
 ];
@@ -531,14 +557,22 @@ async function getStreams(rawId, type) {
   const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\d+):(\d+)$/);
   if (youtubeMatch) {
     const videoId = youtubeMatch[1];
+    const season = Number(youtubeMatch[2]);
+    const episode = Number(youtubeMatch[3]);
     const video = FEATURED_VIDEOS.find(item =>
       item.youtubeId === videoId || (item.episodes || []).some(ep => ep.youtubeId === videoId)
     );
     if (!video) return { streams: [] };
+    const selectedEpisode = (video.episodes || []).find(ep =>
+      ep.youtubeId === videoId && Number(ep.season) === season && Number(ep.episode) === episode
+    );
+    const start = selectedEpisode && Number(selectedEpisode.startSeconds) > 0
+      ? "&t=" + Math.floor(Number(selectedEpisode.startSeconds)) + "s"
+      : "";
     return { streams: [{
       name: "n5b00000",
       title: "YouTube - Arabic Dub (" + video.channel + ")",
-      url: "https://www.youtube.com/watch?v=" + videoId,
+      url: "https://www.youtube.com/watch?v=" + videoId + start,
       behaviorHints: { notWebReady: false }
     }]};
   }
