@@ -113,13 +113,7 @@ function matchesGenreAndYear(details, mediaType) {
 
     const genreIds = genres.map(genre => Number(genre?.id));
     const hasAnimation = genreIds.includes(ANIMATION_GENRE_ID);
-    const hasActionOrAdventure = mediaType === "tv"
-        ? genreIds.includes(10759)
-        : genreIds.includes(28) || genreIds.includes(12);
-    const isNotComedyOrKids =
-        !genreIds.includes(35) && !genreIds.includes(10762);
-
-    if (!hasAnimation || !hasActionOrAdventure || !isNotComedyOrKids) {
+    if (!hasAnimation) {
         return false;
     }
 
