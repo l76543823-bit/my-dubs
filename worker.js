@@ -240,6 +240,25 @@ async function getArchiveStreams(rawId) {
       { youtubeId: "-IMTWiEnOXA", title: "اللقاء", season: 5, episode: 8 }
     ]
   }
+  ,
+  {
+    id: "youtube:clarence-company-man",
+    name: "كلارنس",
+    description: "حلقة كاملة مدبلجة بالعربية من قناة كرتون نتورك MENA الرسمية.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "9CA1ByDM8vM", title: "رجل الشركة", season: 1, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:craig-season-one",
+    name: "كريغ من الجدول",
+    description: "حلقتان بالعربية منشورتان على قناة كرتون نتورك MENA الرسمية.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "NnO0XhTWD9M", title: "رغبة للاستكشاف والبحث المنفرد", season: 1, episode: 1 }
+    ]
+  }
 ];
 
 const cors = {
