@@ -1,18 +1,26 @@
 {
   "name": "n5b00000",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "scrapers": [
     {
       "id": "my-dubs-arabic-animation",
       "name": "n5b00000",
-      "description": "مصادر الكراتين والرسوم المتحركة المدبلجة بالعربية",
-      "version": "1.0.1",
+      "description": "مصادر مسلسلات الكرتون المدبلجة بالعربية",
+      "version": "1.2.0",
       "author": "l76543823-bit",
-      "supportedTypes": ["movie", "tv"],
+      "supportedTypes": [
+        "tv"
+      ],
       "filename": "my-dubs.js",
       "enabled": true,
-      "formats": ["mp4", "hls", "m3u8"],
-      "contentLanguage": ["ar"],
+      "formats": [
+        "mp4",
+        "hls",
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "ar"
+      ],
       "limited": false,
       "disabledPlatforms": []
     }
