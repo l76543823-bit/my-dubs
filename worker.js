@@ -3,6 +3,116 @@
 
 const ARABIC_CATALOG = {};
 
+const EGYDEAD_BASE = "https://tv11.egydead.live";
+
+function htmlText(value) {
+  return String(value || "").replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&#039;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"').replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\\s+/g, " ").trim();
+}
+function toEgyId(url) {
+  return "egydead:" + btoa(unescape(encodeURIComponent(url))).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+function fromEgyId(id) {
+  const raw = id.slice("egydead:".length).replace(/-/g, "+").replace(/_/g, "/");
+  return decodeURIComponent(escape(atob(raw)));
+}
+async function fetchEgyPage(url) {
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; n5b00000/1.0)", "Accept": "text/html,application/xhtml+xml" },
+    redirect: "follow"
+  });
+  if (!response.ok) throw new Error("EGYDead HTTP " + response.status);
+  return { html: await response.text(), url: response.url };
+}
+function egyLinks(html, base) {
+  const out = [];
+  const re = /<a\\b([^>]*)href=["']([^"'#]+)["']([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    let href;
+    try { href = new URL(m[2], base); } catch { continue; }
+    if (href.hostname !== new URL(EGYDEAD_BASE).hostname) continue;
+    const title = htmlText(m[4]) || htmlText((m[1] + " " + m[3]).match(/title=["']([^"']+)/i)?.[1]);
+    if (!title || title.length < 3) continue;
+    out.push({ url: href.href, title });
+  }
+  return out;
+}
+async function getEgydeadCatalog() {
+  const pages = await Promise.all([1, 2, 3, 4].map(async n => {
+    const url = n === 1 ? EGYDEAD_BASE + "/series-category/cartoon-series-dubbed/" :
+      EGYDEAD_BASE + "/series-category/cartoon-series-dubbed/page/" + n + "/";
+    try { return await fetchEgyPage(url); } catch { return null; }
+  }));
+  const seen = new Set();
+  const metas = [];
+  for (const page of pages.filter(Boolean)) {
+    for (const link of egyLinks(page.html, page.url)) {
+      const path = new URL(link.url).pathname;
+      if (/series-category|\\/page\\/|\\/(tag|category|author)\\//i.test(path)) continue;
+      if (!/(كرتون|مسلسل)/i.test(link.title)) continue;
+      if (!/(مدبلج|مدبلجة|كرتون)/i.test(link.title)) continue;
+      if (seen.has(link.url)) continue;
+      seen.add(link.url);
+      metas.push({ id: toEgyId(link.url), type: "series", name: link.title, description: "من فهرس الكرتون المدبلج في إيجي ديد." });
+      if (metas.length >= 80) break;
+    }
+  }
+  return { metas };
+}
+async function getEgydeadMeta(id) {
+  const url = fromEgyId(id);
+  if (new URL(url).hostname !== new URL(EGYDEAD_BASE).hostname) return { meta: null };
+  const page = await fetchEgyPage(url);
+  const links = egyLinks(page.html, page.url).filter(x =>
+    /episode|الحلقة|حلقة/i.test(x.url + " " + x.title) &&
+    x.url !== page.url
+  );
+  const seen = new Set();
+  const videos = links.filter(x => {
+    if (seen.has(x.url)) return false;
+    seen.add(x.url);
+    return true;
+  }).map((x, i) => ({
+    id: toEgyId(x.url),
+    title: x.title,
+    season: 1,
+    episode: i + 1
+  }));
+  return { meta: {
+    id, type: "series",
+    name: htmlText(page.html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]) || "كرتون مدبلج",
+    description: "حلقات من صفحة إيجي ديد.",
+    videos
+  }};
+}
+async function getEgydeadStreams(id) {
+  const url = fromEgyId(id);
+  if (new URL(url).hostname !== new URL(EGYDEAD_BASE).hostname) return { streams: [] };
+  const page = await fetchEgyPage(url);
+  const found = [];
+  const re = /<(?:iframe|video|source)\\b[^>]*(?:src|data-src)=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(page.html))) {
+    try {
+      const u = new URL(m[1].replace(/&amp;/g, "&"), page.url);
+      if (u.protocol === "https:" || u.protocol === "http:") found.push(u.href);
+    } catch {}
+  }
+  const unique = [...new Set(found)];
+  return { streams: unique.map((u, i) => ({
+    name: "EGYDead",
+    title: "مشغل إيجي ديد " + (i + 1),
+    url: u,
+    behaviorHints: { notWebReady: false }
+  })) };
+}
+
+
 const FEATURED_VIDEOS = [
   { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
   { id: "youtube:NXnL8BNeO1o", name: "بن 10", description: "10 حلقات كاملة مدبلجة بالعربية من قناة كرتون نتورك العربية.", youtubeId: "NXnL8BNeO1o", channel: "Cartoon Network MENA" },
@@ -101,6 +211,7 @@ async function searchCatalog(type, query, skip, env) {
 
 async function getMeta(type, rawId, env) {
   const decodedId = decode(rawId);
+  if (decodedId.startsWith("egydead:")) return getEgydeadMeta(decodedId);
   if (decodedId.startsWith("youtube:")) {
     const video = FEATURED_VIDEOS.find(item => item.id === decodedId);
     if (!video) return { meta: null };
@@ -161,6 +272,7 @@ async function getMeta(type, rawId, env) {
 
 async function getStreams(rawId, type) {
   const decodedId = decode(rawId);
+  if (decodedId.startsWith("egydead:")) return getEgydeadStreams(decodedId);
   const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\d+):(\d+)$/);
   if (youtubeMatch) {
     const videoId = youtubeMatch[1];
@@ -207,10 +319,11 @@ const MANIFEST = {
   version: "1.2.0",
   description: "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
   types: ["series"],
-  idPrefixes: ["tmdb:", "youtube:"],
+  idPrefixes: ["tmdb:", "youtube:", "egydead:"],
   resources: ["catalog", "meta", "stream"],
   catalogs: [
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
+    { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 80, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
@@ -231,6 +344,7 @@ export default {
         const catalogId = parts[2].replace(/\.json$/i, "");
         const extra = parts.slice(3).join("/").replace(/\.json$/i, "");
         if (type !== "series") return json({ metas: [] });
+        if (catalogId === "egydead-cartoons") return json(await getEgydeadCatalog());
         if (catalogId === "arabic-dubs") {
           const query = getSearchValue(extra).toLowerCase();
           const metas = FEATURED_VIDEOS
