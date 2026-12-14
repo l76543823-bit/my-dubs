@@ -134,6 +134,8 @@ async function getEgydeadStreams(id) {
 
 
 const FEATURED_VIDEOS = [
+  { id: "youtube:spacetoon-bubu-s2", name: "بوبو والبومات الصغار - الموسم 2", description: "الحلقة الأولى منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "71Zk8iuGZi8", channel: "Spacetoon Official" },
+  { id: "youtube:spacetoon-katuri", name: "كاتوري - مجموعة الحلقات الأولى", description: "مجموعة حلقات منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "hIt-SOc1GMQ", channel: "Spacetoon Official" },
   { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
   { id: "youtube:NXnL8BNeO1o", name: "بن 10", description: "10 حلقات كاملة مدبلجة بالعربية من قناة كرتون نتورك العربية.", youtubeId: "NXnL8BNeO1o", channel: "Cartoon Network MENA" },
   { id: "youtube:bqAKAMHfXDQ", name: "عالم غامبول المدهش", description: "حلقة عربية من قناة كرتون نتورك العربية.", youtubeId: "bqAKAMHfXDQ", channel: "Cartoon Network MENA" },
