@@ -133,7 +133,7 @@ function matchesGenreAndYear(details, mediaType) {
 
     const year = Number(date.slice(0, 4));
 
-    return Number.isInteger(year) && year > 2002;
+    return Number.isInteger(year) && year >= 2001;
 }
 
 function extractRawSources(payload) {
@@ -215,6 +215,21 @@ export async function getStreams(params = {}) {
             return { sources: items.filter(item => item && isValidStreamUrl(item.url)).map(item => ({
                 name: item.name || "n5b00000 - Spacetoon",
                 title: item.title || "Spacetoon Arabic",
+                url: item.url,
+                behaviorHints: item.behaviorHints || { notWebReady: false }
+            })) };
+        }
+        if (rawContentId.startsWith("archive:")) {
+            const apiUrl = String(params.apiUrl || params.baseUrl || DEFAULT_API_URL)
+                .trim().replace(/\\/+$/, "");
+            const endpoint = apiUrl + "/stream/series/" + encodeURIComponent(rawContentId);
+            const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+            if (!response.ok) throw new Error("Archive.org Worker HTTP " + response.status);
+            const payload = await response.json();
+            const items = Array.isArray(payload?.streams) ? payload.streams : [];
+            return { sources: items.filter(item => item && isValidStreamUrl(item.url)).map(item => ({
+                name: item.name || "Internet Archive",
+                title: item.title || "Archive.org video",
                 url: item.url,
                 behaviorHints: item.behaviorHints || { notWebReady: false }
             })) };
