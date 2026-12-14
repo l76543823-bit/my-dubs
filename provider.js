@@ -204,6 +204,21 @@ function normalizeSources(rawSources) {
 export async function getStreams(params = {}) {
     try {
         const rawContentId = String(params.id || params.tmdbId || "").trim();
+        if (rawContentId.startsWith("youtube:")) {
+            const apiUrl = String(params.apiUrl || params.baseUrl || DEFAULT_API_URL)
+                .trim().replace(/\\/+$/, "");
+            const endpoint = apiUrl + "/stream/series/" + encodeURIComponent(rawContentId);
+            const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+            if (!response.ok) throw new Error("YouTube Worker HTTP " + response.status);
+            const payload = await response.json();
+            const items = Array.isArray(payload?.streams) ? payload.streams : [];
+            return { sources: items.filter(item => item && isValidStreamUrl(item.url)).map(item => ({
+                name: item.name || "n5b00000 - Spacetoon",
+                title: item.title || "Spacetoon Arabic",
+                url: item.url,
+                behaviorHints: item.behaviorHints || { notWebReady: false }
+            })) };
+        }
         if (rawContentId.startsWith("egydead:")) {
             const apiUrl = String(params.apiUrl || params.baseUrl || DEFAULT_API_URL)
                 .trim().replace(/\/+$/, "");
