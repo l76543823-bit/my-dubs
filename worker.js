@@ -52,7 +52,7 @@ async function getEgydeadCatalog() {
   const metasByUrl = new Map();
 
   // Follow pagination links published by EGYDead itself rather than guessing page URLs.
-  while (queue.length && visitedPages.size < 40) {
+  while (queue.length && visitedPages.size < 100) {
     const batch = queue.splice(0, 8).filter(url => !visitedPages.has(url));
     if (!batch.length) continue;
     const pages = await Promise.all(batch.map(async url => {
@@ -343,7 +343,7 @@ const MANIFEST = {
   resources: ["catalog", "meta", "stream"],
   catalogs: [
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
-    { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 500, showInHome: true },
+    { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 1000, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
