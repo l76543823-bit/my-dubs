@@ -1,11 +1,18 @@
 {
   "id": "com.balaj.mydubs",
   "name": "n5b00000",
-  "version": "1.0.3",
-  "description": "كراتين وأعمال أنيميشن مدبلجة بالعربي (إنتاج 2000 وما فوق)",
-  "types": ["movie", "series"],
+  "version": "1.2.0",
+  "description": "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
+  "types": [
+    "series"
+  ],
   "catalogs": [],
-  "resources": ["stream"],
-  "idPrefixes": ["tt", "tmdb"],
+  "resources": [
+    "stream"
+  ],
+  "idPrefixes": [
+    "tmdb",
+    "youtube"
+  ],
   "scriptUrl": "https://raw.githubusercontent.com/l76543823-bit/my-dubs/main/provider.js"
 }
