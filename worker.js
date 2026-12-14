@@ -259,6 +259,34 @@ async function getArchiveStreams(rawId) {
       { youtubeId: "NnO0XhTWD9M", title: "رغبة للاستكشاف والبحث المنفرد", season: 1, episode: 1 }
     ]
   }
+  ,
+  {
+    id: "youtube:regular-show-s1-ar",
+    name: "العرض العادي - الموسم الأول",
+    description: "فيديو رسمي بالعربية يجمع الحلقة الأولى والأخيرة من الموسم الأول؛ ليس الموسم كاملاً.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "IVeTUgayZ78", title: "القوة + مورديكاي وريجبيز (فيديو تجميعي)", season: 1, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:regular-show-s2-ar",
+    name: "العرض العادي - الموسم الثاني",
+    description: "فيديو رسمي بالعربية يجمع الحلقة الأولى والأخيرة من الموسم الثاني؛ ليس الموسم كاملاً.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "-qcx5-lu8NY", title: "نهارك سعيد + فيديو الكاريوكي (فيديو تجميعي)", season: 2, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:gumball-unfollow-ar",
+    name: "عالم غامبول المدهش",
+    description: "حلقة كاملة مدبلجة بالعربية من قناة كرتون نتورك MENA الرسمية.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "jUyl5LsQjco", title: "إلغاء المتابعة", season: 1, episode: 2 }
+    ]
+  }
 ];
 
 const cors = {
