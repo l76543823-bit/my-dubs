@@ -509,8 +509,13 @@ async function getMeta(type, rawId, env) {
   if (decodedId.startsWith("archive:")) return getArchiveMeta(decodedId.slice("archive:".length));
   if (decodedId === "official:gumball-sources") {
     const gumballVideos = FEATURED_VIDEOS
-      .filter(item => /^youtube:gumball-/.test(item.id))
-      .flatMap(item => (item.episodes || []).map(ep => ({
+      .filter(item => /^youtube:gumball-/.test(item.id) || item.id === "youtube:bqAKAMHfXDQ")
+      .flatMap(item => (item.episodes || [{
+        youtubeId: item.youtubeId,
+        title: "حلقة غامبول منشورة على قناة كرتون نتورك MENA",
+        season: 0,
+        episode: 1
+      }]).filter(ep => ep.youtubeId).map(ep => ({
         id: "youtube:" + ep.youtubeId + ":" + ep.season + ":" + ep.episode,
         title: ep.title,
         season: Number(ep.season) || 0,
