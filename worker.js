@@ -6,15 +6,15 @@ const ARABIC_CATALOG = {};
 const EGYDEAD_BASE = "https://tv11.egydead.live";
 
 function htmlText(value) {
-  return String(value || "").replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+  return String(value || "").replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&").replace(/&#039;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"').replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/\\s+/g, " ").trim();
+    .replace(/&quot;/gi, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, " ").trim();
 }
 function toEgyId(url) {
-  return "egydead:" + btoa(unescape(encodeURIComponent(url))).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return "egydead:" + btoa(unescape(encodeURIComponent(url))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function fromEgyId(id) {
   const raw = id.slice("egydead:".length).replace(/-/g, "+").replace(/_/g, "/");
@@ -30,7 +30,7 @@ async function fetchEgyPage(url) {
 }
 function egyLinks(html, base) {
   const out = [];
-  const re = /<a\\b([^>]*)href=["']([^"'#]+)["']([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+  const re = /<a\b([^>]*)href=["']([^"'#]+)["']([^>]*)>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html))) {
     let href;
@@ -53,7 +53,7 @@ async function getEgydeadCatalog() {
   for (const page of pages.filter(Boolean)) {
     for (const link of egyLinks(page.html, page.url)) {
       const path = new URL(link.url).pathname;
-      if (/series-category|\\/page\\/|\\/(tag|category|author)\\//i.test(path)) continue;
+      if (/series-category|\/page\/|\/(tag|category|author)\//i.test(path)) continue;
       if (!/(كرتون|مسلسل)/i.test(link.title)) continue;
       if (!/(مدبلج|مدبلجة|كرتون)/i.test(link.title)) continue;
       if (seen.has(link.url)) continue;
@@ -69,8 +69,7 @@ async function getEgydeadMeta(id) {
   if (new URL(url).hostname !== new URL(EGYDEAD_BASE).hostname) return { meta: null };
   const page = await fetchEgyPage(url);
   const links = egyLinks(page.html, page.url).filter(x =>
-    /episode|الحلقة|حلقة/i.test(x.url + " " + x.title) &&
-    x.url !== page.url
+    /episode|الحلقة|حلقة/i.test(x.url + " " + x.title) && x.url !== page.url
   );
   const seen = new Set();
   const videos = links.filter(x => {
@@ -78,14 +77,11 @@ async function getEgydeadMeta(id) {
     seen.add(x.url);
     return true;
   }).map((x, i) => ({
-    id: toEgyId(x.url),
-    title: x.title,
-    season: 1,
-    episode: i + 1
+    id: toEgyId(x.url), title: x.title, season: 1, episode: i + 1
   }));
   return { meta: {
     id, type: "series",
-    name: htmlText(page.html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]) || "كرتون مدبلج",
+    name: htmlText(page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]) || "كرتون مدبلج",
     description: "حلقات من صفحة إيجي ديد.",
     videos
   }};
@@ -95,7 +91,7 @@ async function getEgydeadStreams(id) {
   if (new URL(url).hostname !== new URL(EGYDEAD_BASE).hostname) return { streams: [] };
   const page = await fetchEgyPage(url);
   const found = [];
-  const re = /<(?:iframe|video|source)\\b[^>]*(?:src|data-src)=["']([^"']+)["'][^>]*>/gi;
+  const re = /<(?:iframe|video|source)\b[^>]*(?:src|data-src)=["']([^"']+)["'][^>]*>/gi;
   let m;
   while ((m = re.exec(page.html))) {
     try {
@@ -103,11 +99,8 @@ async function getEgydeadStreams(id) {
       if (u.protocol === "https:" || u.protocol === "http:") found.push(u.href);
     } catch {}
   }
-  const unique = [...new Set(found)];
-  return { streams: unique.map((u, i) => ({
-    name: "EGYDead",
-    title: "مشغل إيجي ديد " + (i + 1),
-    url: u,
+  return { streams: [...new Set(found)].map((u, i) => ({
+    name: "EGYDead", title: "مشغل إيجي ديد " + (i + 1), url: u,
     behaviorHints: { notWebReady: false }
   })) };
 }
