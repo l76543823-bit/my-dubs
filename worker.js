@@ -3,6 +3,14 @@
 
 const ARABIC_CATALOG = {};
 
+const FEATURED_VIDEOS = [
+  { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
+  { id: "youtube:NXnL8BNeO1o", name: "بن 10", description: "10 حلقات كاملة مدبلجة بالعربية من قناة كرتون نتورك العربية.", youtubeId: "NXnL8BNeO1o", channel: "Cartoon Network MENA" },
+  { id: "youtube:bqAKAMHfXDQ", name: "عالم غامبول المدهش", description: "حلقة عربية من قناة كرتون نتورك العربية.", youtubeId: "bqAKAMHfXDQ", channel: "Cartoon Network MENA" },
+  { id: "youtube:npTzb_0Jf6E", name: "العرض العادي", description: "مختارات من الموسم الخامس بالعربية من قناة كرتون نتورك العربية.", youtubeId: "npTzb_0Jf6E", channel: "Cartoon Network MENA" },
+  { id: "youtube:zCN60Njk9HU", name: "سبونج بوب", description: "ساعة من حلقات سبونج بوب من قناة نيكلوديون العربية.", youtubeId: "zCN60Njk9HU", channel: "Nickelodeon Arabia" }
+];
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -82,7 +90,19 @@ async function searchCatalog(type, query, skip, env) {
 }
 
 async function getMeta(type, rawId, env) {
-  const id = decode(rawId).replace(/^tmdb:/i, "").split(":")[0];
+  const decodedId = decode(rawId);
+  if (decodedId.startsWith("youtube:")) {
+    const video = FEATURED_VIDEOS.find(item => item.id === decodedId);
+    if (!video) return { meta: null };
+    return { meta: {
+      id: video.id,
+      type: "series",
+      name: video.name,
+      description: video.description + " المصدر: " + video.channel,
+      videos: [{ id: video.id + ":1:1", title: "مشاهدة الفيديو المدبلج", season: 1, episode: 1 }]
+    }};
+  }
+  const id = decodedId.replace(/^tmdb:/i, "").split(":")[0];
   if (!/^\d+$/.test(id)) return { meta: null };
   const details = await tmdb((type === "series" ? "/tv/" : "/movie/") + id, env);
   if (!isWesternAnimation(details)) return { meta: null };
@@ -124,7 +144,19 @@ async function getMeta(type, rawId, env) {
 }
 
 async function getStreams(rawId, type) {
-  const parts = decode(rawId).replace(/^tmdb:/i, "").split(":");
+  const decodedId = decode(rawId);
+  const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):1:1$/);
+  if (youtubeMatch) {
+    const video = FEATURED_VIDEOS.find(item => item.youtubeId === youtubeMatch[1]);
+    if (!video) return { streams: [] };
+    return { streams: [{
+      name: "n5b00000",
+      title: "YouTube - Arabic Dub (" + video.channel + ")",
+      url: "https://www.youtube.com/watch?v=" + video.youtubeId,
+      behaviorHints: { notWebReady: false }
+    }]};
+  }
+  const parts = decodedId.replace(/^tmdb:/i, "").split(":");
   const id = parts[0];
   let season = parts.length > 1 ? Number(parts[1]) : 0;
   let episode = parts.length > 2 ? Number(parts[2]) : 0;
@@ -153,14 +185,14 @@ async function getStreams(rawId, type) {
 const MANIFEST = {
   id: "com.balaj.mydubs.search",
   name: "n5b00000",
-  version: "1.1.0",
-  description: "بحث تلقائي عن كراتين الأنيميشن الغربية باستخدام TMDB",
-  types: ["movie", "series"],
-  idPrefixes: ["tmdb:"],
+  version: "1.2.0",
+  description: "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
+  types: ["series"],
+  idPrefixes: ["tmdb:", "youtube:"],
   resources: ["catalog", "meta", "stream"],
   catalogs: [
-    { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false },
-    { type: "movie", id: "cartoon-movies", name: "بحث أفلام الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
+    { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
+    { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
 
@@ -175,11 +207,22 @@ export default {
     try {
       if (url.pathname === "/manifest.json") return json(MANIFEST);
 
-      if (parts[0] === "catalog" && parts.length >= 4) {
+      if (parts[0] === "catalog" && parts.length >= 3) {
         const type = parts[1];
-        const extra = parts.slice(3).join("/").replace(/\\.json$/i, "");
-        if (!["movie", "series"].includes(type)) return json({ metas: [] });
-        return json(await searchCatalog(type, getSearchValue(extra), Number(new URLSearchParams(extra).get("skip") || 0), env));
+        const catalogId = parts[2];
+        const extra = parts.slice(3).join("/").replace(/\.json$/i, "");
+        if (type !== "series") return json({ metas: [] });
+        if (catalogId === "arabic-dubs") {
+          const query = getSearchValue(extra).toLowerCase();
+          const metas = FEATURED_VIDEOS
+            .filter(item => !query || item.name.toLowerCase().includes(query))
+            .map(item => ({ id: item.id, type: "series", name: item.name, description: item.description }));
+          return json({ metas });
+        }
+        if (catalogId === "cartoon-series") {
+          return json(await searchCatalog("series", getSearchValue(extra), Number(new URLSearchParams(extra).get("skip") || 0), env));
+        }
+        return json({ metas: [] });
       }
 
       if (parts[0] === "meta" && parts.length >= 3) {
