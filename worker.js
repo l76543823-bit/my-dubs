@@ -507,13 +507,29 @@ async function getMeta(type, rawId, env) {
   const decodedId = decode(rawId);
   if (decodedId.startsWith("egydead:")) return getEgydeadMeta(decodedId);
   if (decodedId.startsWith("archive:")) return getArchiveMeta(decodedId.slice("archive:".length));
-  if (decodedId === "official:gumball-sources") return { meta: {
-    id: decodedId,
-    type: "series",
-    name: "عالم غامبول المدهش - مصادر مشاهدة رسمية",
-    description: "صفحات مشاهدة رسمية تعرض حلقات من المسلسل (ليست كل المواسم مضمونة): OSN+: https://osnplus.com/ar-sd/series/the-amazing-world-of-gumball-40602 • Apple TV عُمان: https://tv.apple.com/om/show/the-amazing-world-of-gumball/umc.cmc.2kuskm7qkyoepme6044n107ym",
-    videos: []
-  }};
+  if (decodedId === "official:gumball-sources") {
+    const gumballVideos = FEATURED_VIDEOS
+      .filter(item => /^youtube:gumball-/.test(item.id))
+      .flatMap(item => (item.episodes || []).map(ep => ({
+        id: "youtube:" + ep.youtubeId + ":" + ep.season + ":" + ep.episode,
+        title: ep.title,
+        season: Number(ep.season) || 0,
+        episode: Number(ep.episode) || 0
+      })));
+    const seenGumballVideos = new Set();
+    const videos = gumballVideos.filter(video => {
+      if (seenGumballVideos.has(video.id)) return false;
+      seenGumballVideos.add(video.id);
+      return true;
+    });
+    return { meta: {
+      id: decodedId,
+      type: "series",
+      name: "عالم غامبول المدهش - الحلقات والمصادر الرسمية",
+      description: "صفحة موحدة تجمع الحلقات العربية المنشورة رسميًا المتاحة في الإضافة، مع صفحات المواسم على OSN+ وApple TV. لا تمثل القائمة جميع حلقات المسلسل. OSN+: https://osnplus.com/en-om/series/the-amazing-world-of-gumball-40602 • Apple TV عُمان: https://tv.apple.com/om/show/the-amazing-world-of-gumball/umc.cmc.2kuskm7qkyoepme6044n107ym",
+      videos
+    }};
+  }
   if (decodedId.startsWith("youtube:")) {
     const video = FEATURED_VIDEOS.find(item => item.id === decodedId);
     if (!video) return { meta: null };
