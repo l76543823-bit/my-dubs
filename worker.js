@@ -161,7 +161,7 @@ async function getMeta(type, rawId, env) {
 
 async function getStreams(rawId, type) {
   const decodedId = decode(rawId);
-  const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\\d+):(\\d+)$/);
+  const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\d+):(\d+)$/);
   if (youtubeMatch) {
     const videoId = youtubeMatch[1];
     const video = FEATURED_VIDEOS.find(item =>
