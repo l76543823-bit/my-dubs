@@ -177,7 +177,7 @@ export default {
 
       if (parts[0] === "catalog" && parts.length >= 4) {
         const type = parts[1];
-        const extra = parts.slice(3).join("/");
+        const extra = parts.slice(3).join("/").replace(/\\.json$/i, "");
         if (!["movie", "series"].includes(type)) return json({ metas: [] });
         return json(await searchCatalog(type, getSearchValue(extra), Number(new URLSearchParams(extra).get("skip") || 0), env));
       }
