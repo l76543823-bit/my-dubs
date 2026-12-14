@@ -8,7 +8,17 @@ const FEATURED_VIDEOS = [
   { id: "youtube:NXnL8BNeO1o", name: "بن 10", description: "10 حلقات كاملة مدبلجة بالعربية من قناة كرتون نتورك العربية.", youtubeId: "NXnL8BNeO1o", channel: "Cartoon Network MENA" },
   { id: "youtube:bqAKAMHfXDQ", name: "عالم غامبول المدهش", description: "حلقة عربية من قناة كرتون نتورك العربية.", youtubeId: "bqAKAMHfXDQ", channel: "Cartoon Network MENA" },
   { id: "youtube:npTzb_0Jf6E", name: "العرض العادي", description: "مختارات من الموسم الخامس بالعربية من قناة كرتون نتورك العربية.", youtubeId: "npTzb_0Jf6E", channel: "Cartoon Network MENA" },
-  { id: "youtube:zCN60Njk9HU", name: "سبونج بوب", description: "ساعة من حلقات سبونج بوب من قناة نيكلوديون العربية.", youtubeId: "zCN60Njk9HU", channel: "Nickelodeon Arabia" }
+  { id: "youtube:zCN60Njk9HU", name: "سبونج بوب", description: "ساعة من حلقات سبونج بوب من قناة نيكلوديون العربية.", youtubeId: "zCN60Njk9HU", channel: "Nickelodeon Arabia" },
+  {
+    id: "youtube:miraculous-ar",
+    name: "ميراكولوس - الدعسوقة والقط الأسود",
+    description: "حلقات كاملة مدبلجة بالعربية من القناة الرسمية.",
+    channel: "Miraculous Arabic",
+    episodes: [
+      { youtubeId: "ivi7v-lowKE", title: "تطور", season: 5, episode: 1 },
+      { youtubeId: "-IMTWiEnOXA", title: "اللقاء", season: 5, episode: 8 }
+    ]
+  }
 ];
 
 const cors = {
@@ -99,7 +109,13 @@ async function getMeta(type, rawId, env) {
       type: "series",
       name: video.name,
       description: video.description + " المصدر: " + video.channel,
-      videos: [{ id: video.id + ":1:1", title: "مشاهدة الفيديو المدبلج", season: 1, episode: 1 }]
+      videos: (video.episodes || [{ youtubeId: video.youtubeId, title: "مشاهدة الفيديو المدبلج", season: 1, episode: 1 }])
+        .map(ep => ({
+          id: "youtube:" + ep.youtubeId + ":" + ep.season + ":" + ep.episode,
+          title: ep.title,
+          season: ep.season,
+          episode: ep.episode
+        }))
     }};
   }
   const id = decodedId.replace(/^tmdb:/i, "").split(":")[0];
@@ -145,14 +161,17 @@ async function getMeta(type, rawId, env) {
 
 async function getStreams(rawId, type) {
   const decodedId = decode(rawId);
-  const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):1:1$/);
+  const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\\d+):(\\d+)$/);
   if (youtubeMatch) {
-    const video = FEATURED_VIDEOS.find(item => item.youtubeId === youtubeMatch[1]);
+    const videoId = youtubeMatch[1];
+    const video = FEATURED_VIDEOS.find(item =>
+      item.youtubeId === videoId || (item.episodes || []).some(ep => ep.youtubeId === videoId)
+    );
     if (!video) return { streams: [] };
     return { streams: [{
       name: "n5b00000",
       title: "YouTube - Arabic Dub (" + video.channel + ")",
-      url: "https://www.youtube.com/watch?v=" + video.youtubeId,
+      url: "https://www.youtube.com/watch?v=" + videoId,
       behaviorHints: { notWebReady: false }
     }]};
   }
