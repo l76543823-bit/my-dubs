@@ -287,6 +287,43 @@ async function getArchiveStreams(rawId) {
       { youtubeId: "jUyl5LsQjco", title: "إلغاء المتابعة", season: 1, episode: 2 }
     ]
   }
+  ,
+  {
+    id: "youtube:ben10-neural-invasion-ar",
+    name: "بن 10 - الغزو العصبي",
+    description: "حلقة كاملة مجمعة الأجزاء، منشورة على قناة Cartoon Network MENA الرسمية. الموسم ورقم الحلقة غير محددين في المصدر.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "Ziwtm9zLXdU", title: "الغزو العصبي - جميع أجزاء الحلقة", season: 0, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:gumball-punishment-ar",
+    name: "عالم غامبول المدهش - العقاب",
+    description: "حلقة عربية منشورة على قناة Cartoon Network MENA الرسمية. الموسم ورقم الحلقة غير محددين في المصدر.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "m0Hs8IYTZ3g", title: "العقاب", season: 0, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:gumball-team-ar",
+    name: "عالم غامبول المدهش - الفريق",
+    description: "حلقة عربية منشورة على قناة Cartoon Network MENA الرسمية. الموسم ورقم الحلقة غير محددين في المصدر.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "LruQnlA89Sw", title: "الفريق", season: 0, episode: 1 }
+    ]
+  },
+  {
+    id: "youtube:gumball-grill-ar",
+    name: "عالم غامبول المدهش - الشوي",
+    description: "حلقة عربية منشورة على قناة Cartoon Network MENA الرسمية. الموسم ورقم الحلقة غير محددين في المصدر.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "4DElVVp1nsI", title: "الشوي", season: 0, episode: 1 }
+    ]
+  }
 ];
 
 const cors = {
