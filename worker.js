@@ -43,26 +43,53 @@ function egyLinks(html, base) {
   return out;
 }
 async function getEgydeadCatalog() {
-  const pages = await Promise.all([1, 2, 3, 4].map(async n => {
-    const url = n === 1 ? EGYDEAD_BASE + "/series-category/cartoon-series-dubbed/" :
-      EGYDEAD_BASE + "/series-category/cartoon-series-dubbed/page/" + n + "/";
-    try { return await fetchEgyPage(url); } catch { return null; }
-  }));
-  const seen = new Set();
-  const metas = [];
-  for (const page of pages.filter(Boolean)) {
-    for (const link of egyLinks(page.html, page.url)) {
-      const path = new URL(link.url).pathname;
-      if (/series-category|\/page\/|\/(tag|category|author)\//i.test(path)) continue;
-      if (!/(كرتون|مسلسل)/i.test(link.title)) continue;
-      if (!/(مدبلج|مدبلجة|كرتون)/i.test(link.title)) continue;
-      if (seen.has(link.url)) continue;
-      seen.add(link.url);
-      metas.push({ id: toEgyId(link.url), type: "series", name: link.title, description: "من فهرس الكرتون المدبلج في إيجي ديد." });
-      if (metas.length >= 80) break;
+  const categoryBases = [
+    EGYDEAD_BASE + "/series-category/cartoon-series-dubbed/",
+    EGYDEAD_BASE + "/type/animation/"
+  ];
+  const queue = [...categoryBases];
+  const visitedPages = new Set();
+  const metasByUrl = new Map();
+
+  // Follow pagination links published by EGYDead itself rather than guessing page URLs.
+  while (queue.length && visitedPages.size < 40) {
+    const batch = queue.splice(0, 8).filter(url => !visitedPages.has(url));
+    if (!batch.length) continue;
+    const pages = await Promise.all(batch.map(async url => {
+      visitedPages.add(url);
+      try { return await fetchEgyPage(url); } catch { return null; }
+    }));
+    for (const page of pages.filter(Boolean)) {
+      const links = egyLinks(page.html, page.url);
+      for (const link of links) {
+        const path = new URL(link.url).pathname;
+        if (/\/(series-category|type)\/|\/(tag|category|author)\//i.test(path)) continue;
+        const title = link.title;
+        // Keep series/cartoon entries only; exclude films and anime entries.
+        if (!/(كرتون|مسلسل)/i.test(title)) continue;
+        if (/(فيلم|افلام|أنمي|انمي)/i.test(title)) continue;
+        if (!/(مدبلج|مدبلجة|كرتون)/i.test(title)) continue;
+        if (!metasByUrl.has(link.url)) {
+          metasByUrl.set(link.url, {
+            id: toEgyId(link.url),
+            type: "series",
+            name: title,
+            description: "كرتون من فهرس إيجي ديد."
+          });
+        }
+      }
+      const pagination = /href=["']([^"']*(?:[?&]page=\d+|\/page\/\d+\/)[^"']*)["']/gi;
+      let match;
+      while ((match = pagination.exec(page.html))) {
+        try {
+          const next = new URL(match[1].replace(/&amp;/g, "&"), page.url);
+          if (next.hostname === new URL(EGYDEAD_BASE).hostname &&
+              !visitedPages.has(next.href) && !queue.includes(next.href)) queue.push(next.href);
+        } catch {}
+      }
     }
   }
-  return { metas };
+  return { metas: [...metasByUrl.values()] };
 }
 async function getEgydeadMeta(id) {
   const url = fromEgyId(id);
@@ -316,7 +343,7 @@ const MANIFEST = {
   resources: ["catalog", "meta", "stream"],
   catalogs: [
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
-    { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 80, showInHome: true },
+    { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 500, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
