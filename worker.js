@@ -124,7 +124,7 @@ async function getMeta(type, rawId, env) {
   };
 
   if (type === "series") {
-    const seasons = (details.seasons || []).filter(s => Number(s.season_number) > 0).slice(0, 12);
+    const seasons = (details.seasons || []).filter(s => Number(s.season_number) >= 0);
     const seasonData = await Promise.all(seasons.map(async season => {
       try {
         const data = await tmdb("/tv/" + id + "/season/" + season.season_number, env);
