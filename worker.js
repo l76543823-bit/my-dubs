@@ -268,11 +268,21 @@ async function getArchiveStreams(rawId) {
   },
   {
     id: "youtube:craig-season-one",
-    name: "كريغ من الجدول",
-    description: "حلقتان بالعربية منشورتان على قناة كرتون نتورك MENA الرسمية.",
+    name: "كريغ من الجدول - الموسم الأول",
+    description: "فيديو رسمي يجمع حلقتين محددتين من الموسم الأول؛ لا يمثل الموسم كاملاً.",
     channel: "Cartoon Network MENA",
     episodes: [
-      { youtubeId: "NnO0XhTWD9M", title: "رغبة للاستكشاف والبحث المنفرد", season: 1, episode: 1 }
+      { youtubeId: "NnO0XhTWD9M", title: "رغبة للاستكشاف", season: 1, episode: 1, startSeconds: 21 },
+      { youtubeId: "NnO0XhTWD9M", title: "البحث المنفرد", season: 1, episode: 2, startSeconds: 639 }
+    ]
+  },
+  {
+    id: "youtube:gumball-homework-ar",
+    name: "عالم غامبول المدهش - الواجب",
+    description: "حلقة كاملة منشورة على قناة كرتون نتورك MENA الرسمية بتاريخ 4 ديسمبر 2026.",
+    channel: "Cartoon Network MENA",
+    episodes: [
+      { youtubeId: "WfRWEricbPA", title: "الواجب", season: 0, episode: 1 }
     ]
   }
   ,
