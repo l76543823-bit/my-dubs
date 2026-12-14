@@ -203,6 +203,32 @@ function normalizeSources(rawSources) {
 
 export async function getStreams(params = {}) {
     try {
+        const rawContentId = String(params.id || params.tmdbId || "").trim();
+        if (rawContentId.startsWith("egydead:")) {
+            const apiUrl = String(params.apiUrl || params.baseUrl || DEFAULT_API_URL)
+                .trim().replace(/\/+$/, "");
+            const endpoint = apiUrl + "/stream/series/" + encodeURIComponent(rawContentId);
+            const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+            if (!response.ok) throw new Error("EGYDead Worker HTTP " + response.status);
+            const payload = await response.json();
+            const items = Array.isArray(payload?.streams) ? payload.streams :
+                (Array.isArray(payload?.sources) ? payload.sources : []);
+            const seen = new Set();
+            const sources = items.filter(item => {
+                if (!item || typeof item.url !== "string" || !isValidStreamUrl(item.url)) return false;
+                if (seen.has(item.url)) return false;
+                seen.add(item.url);
+                return true;
+            }).map(item => ({
+                name: item.name || "n5b00000 - EGYDead",
+                title: item.title || "مشغل إيجي ديد",
+                url: item.url,
+                quality: item.quality || "Auto",
+                headers: item.headers && typeof item.headers === "object" ? item.headers : {},
+                behaviorHints: item.behaviorHints || { notWebReady: false }
+            }));
+            return { sources };
+        }
         const rawMediaType = String(
             params.mediaType || params.type || ""
         ).toLowerCase();
