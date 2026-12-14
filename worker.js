@@ -133,7 +133,96 @@ async function getEgydeadStreams(id) {
 }
 
 
-const FEATURED_VIDEOS = [
+
+const ARCHIVE_SEARCH = "https://archive.org/advancedsearch.php";
+const ARCHIVE_LICENSE_OK = value => {
+  const license = String(value || "").toLowerCase();
+  return license.includes("creativecommons.org/publicdomain/zero") ||
+    license.includes("creativecommons.org/licenses/by/") ||
+    license.includes("creativecommons.org/licenses/by-sa/") ||
+    license.includes("creativecommons.org/licenses/publicdomain/");
+};
+function archiveId(identifier) { return "archive:" + identifier; }
+function archiveDubbed(doc) {
+  const text = [doc.title, doc.description, doc.subject, doc.language].flat()
+    .join(" ").toLowerCase();
+  const language = [doc.language].flat().join(" ").toLowerCase();
+  return (language.includes("arabic") || language.includes("عربي")) &&
+    /(dubbed|arabic dub|مدبلج|مدبلجة|باللغة العربية|بالعربية)/i.test(text);
+}
+async function getArchiveCatalog(skip = 0) {
+  const page = Math.floor(Math.max(0, skip) / 50) + 1;
+  const q = 'mediatype:movies AND (title:cartoon OR title:animation OR subject:animation OR title:كرتون)';
+  const url = new URL(ARCHIVE_SEARCH);
+  url.searchParams.set("q", q);
+  url.searchParams.set("output", "json");
+  url.searchParams.set("rows", "50");
+  url.searchParams.set("page", String(page));
+  ["identifier","title","description","year","licenseurl","language","subject"].forEach(k => url.searchParams.append("fl[]", k));
+  const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Archive.org search HTTP " + response.status);
+  const data = await response.json();
+  const metas = (data.response?.docs || []).filter(doc =>
+    doc.identifier && Number(doc.year) >= 2001 &&
+    ARCHIVE_LICENSE_OK(doc.licenseurl) && archiveDubbed(doc)
+  ).map(doc => ({
+    id: archiveId(doc.identifier),
+    type: "series",
+    name: doc.title || doc.identifier,
+    description: "Archive.org • " + (doc.year || "") + " • ترخيص مفتوح معلن (" + doc.licenseurl + ")"
+  }));
+  return { metas };
+}
+async function getArchiveItem(identifier) {
+  const response = await fetch("https://archive.org/metadata/" + encodeURIComponent(identifier), {
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Archive.org metadata HTTP " + response.status);
+  const data = await response.json();
+  const meta = data.metadata || {};
+  if (!ARCHIVE_LICENSE_OK(meta.licenseurl) || !archiveDubbed({
+    title: meta.title, description: meta.description, subject: meta.subject, language: meta.language
+  }) || Number(meta.year) < 2001) return null;
+  return data;
+}
+async function getArchiveMeta(identifier) {
+  const data = await getArchiveItem(identifier);
+  if (!data) return { meta: null };
+  const files = (data.files || []).filter(file =>
+    !file.private && /\.(mp4|webm|m4v)$/i.test(file.name || "") &&
+    (!file.format || /mpeg4|h\.264|webm|quicktime/i.test(file.format))
+  );
+  const videos = files.slice(0, 100).map((file, index) => ({
+    id: "archive:" + identifier + ":" + index,
+    title: file.name,
+    season: 1,
+    episode: index + 1
+  }));
+  return { meta: {
+    id: archiveId(identifier), type: "series",
+    name: data.metadata.title || identifier,
+    description: "Archive.org • " + (data.metadata.year || "") + " • ترخيص مفتوح معلن",
+    videos
+  }};
+}
+async function getArchiveStreams(rawId) {
+  const match = rawId.match(/^archive:([^:]+):(\d+)$/);
+  if (!match) return { streams: [] };
+  const data = await getArchiveItem(match[1]);
+  if (!data) return { streams: [] };
+  const file = (data.files || []).filter(f =>
+    !f.private && /\.(mp4|webm|m4v)$/i.test(f.name || "") &&
+    (!f.format || /mpeg4|h\.264|webm|quicktime/i.test(f.format))
+  )[Number(match[2])];
+  if (!file) return { streams: [] };
+  return { streams: [{
+    name: "Internet Archive",
+    title: "Archive.org • " + (file.name || "Video"),
+    url: "https://archive.org/download/" + encodeURIComponent(match[1]) + "/" + encodeURIComponent(file.name),
+    behaviorHints: { notWebReady: false }
+  }]};
+}
+\nconst FEATURED_VIDEOS = [
   { id: "youtube:spacetoon-bubu-s2", name: "بوبو والبومات الصغار - الموسم 2", description: "الحلقة الأولى منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "71Zk8iuGZi8", channel: "Spacetoon Official" },
   { id: "youtube:spacetoon-katuri", name: "كاتوري - مجموعة الحلقات الأولى", description: "مجموعة حلقات منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "hIt-SOc1GMQ", channel: "Spacetoon Official" },
   { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
@@ -212,6 +301,8 @@ async function searchCatalog(type, query, skip, env) {
         env
       );
       if (!isWesternAnimation(details)) return null;
+      const firstAir = type === "series" ? details.first_air_date : details.release_date;
+      if (!firstAir || Number(firstAir.slice(0, 4)) < 2001) return null;
       const title = type === "series"
         ? (details.name || details.original_name)
         : (details.title || details.original_title);
@@ -234,6 +325,7 @@ async function searchCatalog(type, query, skip, env) {
 async function getMeta(type, rawId, env) {
   const decodedId = decode(rawId);
   if (decodedId.startsWith("egydead:")) return getEgydeadMeta(decodedId);
+  if (decodedId.startsWith("archive:")) return getArchiveMeta(decodedId.slice("archive:".length));
   if (decodedId.startsWith("youtube:")) {
     const video = FEATURED_VIDEOS.find(item => item.id === decodedId);
     if (!video) return { meta: null };
@@ -295,6 +387,7 @@ async function getMeta(type, rawId, env) {
 async function getStreams(rawId, type) {
   const decodedId = decode(rawId);
   if (decodedId.startsWith("egydead:")) return getEgydeadStreams(decodedId);
+  if (decodedId.startsWith("archive:")) return getArchiveStreams(decodedId);
   const youtubeMatch = decodedId.match(/^youtube:([A-Za-z0-9_-]+):(\d+):(\d+)$/);
   if (youtubeMatch) {
     const videoId = youtubeMatch[1];
@@ -341,11 +434,12 @@ const MANIFEST = {
   version: "1.2.0",
   description: "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
   types: ["series"],
-  idPrefixes: ["tmdb:", "youtube:", "egydead:"],
+  idPrefixes: ["tmdb:", "youtube:", "egydead:", "archive:"],
   resources: ["catalog", "meta", "stream"],
   catalogs: [
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
     { type: "series", id: "egydead-cartoons", name: "إيجي ديد - كرتون مدبلج", extra: [], pageSize: 1000, showInHome: true },
+    { type: "series", id: "archive-open-cartoons", name: "Archive.org - كرتون بترخيص مفتوح", extra: [{ name: "skip" }], pageSize: 50, showInHome: true },
     { type: "series", id: "cartoon-series", name: "بحث مسلسلات الكرتون", extra: [{ name: "search", isRequired: true }, { name: "skip" }], pageSize: 20, showInHome: false }
   ]
 };
@@ -367,6 +461,7 @@ export default {
         const extra = parts.slice(3).join("/").replace(/\.json$/i, "");
         if (type !== "series") return json({ metas: [] });
         if (catalogId === "egydead-cartoons") return json(await getEgydeadCatalog());
+        if (catalogId === "archive-open-cartoons") return json(await getArchiveCatalog(Number(new URLSearchParams(extra).get("skip") || 0)));
         if (catalogId === "arabic-dubs") {
           const query = getSearchValue(extra).toLowerCase();
           const metas = FEATURED_VIDEOS
