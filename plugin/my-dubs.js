@@ -32,6 +32,32 @@ function getStreams(tmdbId, mediaType, season, episode) {
     try {
       var rawId = String(tmdbId || "");
       var parts = rawId.split(":");
+      if (rawId.indexOf("egydead:") === 0) {
+        fetch(API_BASE + "/stream/series/" + encodeURIComponent(rawId), {
+          headers: { Accept: "application/json" }
+        }).then(function(response) {
+          if (!response.ok) throw new Error("EGYDead Worker HTTP " + response.status);
+          return response.json();
+        }).then(function(data) {
+          var items = Array.isArray(data.streams) ? data.streams :
+            (Array.isArray(data.sources) ? data.sources : []);
+          resolve(items.filter(function(item) {
+            return item && typeof item.url === "string" && /^https?:\/\//i.test(item.url);
+          }).map(function(item) {
+            return {
+              name: item.name || PROVIDER_NAME,
+              title: item.title || "EGYDead",
+              url: item.url,
+              headers: item.headers && typeof item.headers === "object" ? item.headers : {},
+              behaviorHints: item.behaviorHints || { notWebReady: false }
+            };
+          }));
+        }).catch(function(error) {
+          console.log("[n5b00000] " + (error && error.message ? error.message : String(error)));
+          resolve([]);
+        });
+        return;
+      }
       var id = parts[0].replace(/^tmdb/i, "");
       if (parts.length >= 3) {
         season = Number(parts[1]) || season;
