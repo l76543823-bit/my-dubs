@@ -223,6 +223,11 @@ async function getArchiveStreams(rawId) {
   }]};
 }
 \nconst FEATURED_VIDEOS = [
+  {
+    id: "official:gumball-sources",
+    name: "عالم غامبول المدهش - مصادر مشاهدة رسمية",
+    description: "صفحات مشاهدة رسمية تعرض حلقات من المسلسل (ليست كل المواسم مضمونة): OSN+: https://osnplus.com/ar-sd/series/the-amazing-world-of-gumball-40602 • Apple TV عُمان: https://tv.apple.com/om/show/the-amazing-world-of-gumball/umc.cmc.2kuskm7qkyoepme6044n107ym"
+  },
   { id: "youtube:spacetoon-bubu-s2", name: "بوبو والبومات الصغار - الموسم 2", description: "الحلقة الأولى منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "71Zk8iuGZi8", channel: "Spacetoon Official" },
   { id: "youtube:spacetoon-katuri", name: "كاتوري - مجموعة الحلقات الأولى", description: "مجموعة حلقات منشورة على قناة سبيستون الرسمية بالعربية.", youtubeId: "hIt-SOc1GMQ", channel: "Spacetoon Official" },
   { id: "youtube:0RQL9Mr_9Us", name: "وقت المغامرة", description: "حلقتان مدبلجتان بالعربية من قناة كرتون نتورك العربية.", youtubeId: "0RQL9Mr_9Us", channel: "Cartoon Network MENA" },
@@ -502,6 +507,13 @@ async function getMeta(type, rawId, env) {
   const decodedId = decode(rawId);
   if (decodedId.startsWith("egydead:")) return getEgydeadMeta(decodedId);
   if (decodedId.startsWith("archive:")) return getArchiveMeta(decodedId.slice("archive:".length));
+  if (decodedId === "official:gumball-sources") return { meta: {
+    id: decodedId,
+    type: "series",
+    name: "عالم غامبول المدهش - مصادر مشاهدة رسمية",
+    description: "صفحات مشاهدة رسمية تعرض حلقات من المسلسل (ليست كل المواسم مضمونة): OSN+: https://osnplus.com/ar-sd/series/the-amazing-world-of-gumball-40602 • Apple TV عُمان: https://tv.apple.com/om/show/the-amazing-world-of-gumball/umc.cmc.2kuskm7qkyoepme6044n107ym",
+    videos: []
+  }};
   if (decodedId.startsWith("youtube:")) {
     const video = FEATURED_VIDEOS.find(item => item.id === decodedId);
     if (!video) return { meta: null };
@@ -618,7 +630,7 @@ const MANIFEST = {
   version: "1.3.0",
   description: "مسلسلات كرتون وفيديوهات مدبلجة بالعربية",
   types: ["series"],
-  idPrefixes: ["tmdb:", "youtube:", "egydead:", "archive:"],
+  idPrefixes: ["tmdb:", "youtube:", "egydead:", "archive:", "official:"],
   resources: ["catalog", "meta", "stream"],
   catalogs: [
     { type: "series", id: "arabic-dubs", name: "فيديوهات كرتون مدبلجة", extra: [], pageSize: 20, showInHome: true },
